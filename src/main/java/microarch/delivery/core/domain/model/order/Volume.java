@@ -3,6 +3,7 @@ package microarch.delivery.core.domain.model.order;
 import java.util.List;
 import libs.ddd.ValueObject;
 import libs.errs.Error;
+import libs.errs.GeneralErrors;
 import libs.errs.Guard;
 import libs.errs.Result;
 
@@ -25,6 +26,24 @@ public final class Volume extends ValueObject<Volume> {
 
     public int getValue() {
         return value;
+    }
+
+    public Result<Volume, Error> add(Volume other) {
+        if (other == null) {
+            return Result.failure(GeneralErrors.valueIsRequired("other volume"));
+        }
+        long sum = (long) value + other.value;
+        if (sum > Integer.MAX_VALUE) {
+            return Result.failure(Error.of("volume.overflow", "Combined volume exceeds the supported range"));
+        }
+        return Result.success(new Volume((int) sum));
+    }
+
+    public boolean isLessThanOrEqualTo(Volume other) {
+        if (other == null) {
+            throw new IllegalArgumentException("Other volume is required");
+        }
+        return value <= other.value;
     }
 
     @Override

@@ -54,14 +54,29 @@ public final class Courier extends Aggregate<UUID> {
         return List.copyOf(assignments);
     }
 
+    public boolean hasActiveAssignmentFor(UUID orderId) {
+        if (orderId == null) {
+            return false;
+        }
+        return assignments.stream().anyMatch(assignment -> assignment.getOrderId().equals(orderId)
+                && assignment.getStatus() == AssignmentStatus.ASSIGNED);
+    }
+
     public boolean canTakeOrder(Volume volume) {
         if (volume == null) {
             return false;
         }
-        long activeVolume = assignments.stream()
-                .filter(assignment -> assignment.getStatus() == AssignmentStatus.ASSIGNED)
-                .mapToLong(assignment -> assignment.getVolume().getValue()).sum();
-        return activeVolume + volume.getValue() <= maxVolume.getValue();
+        Volume total = volume;
+        for (Assignment assignment : assignments) {
+            if (assignment.getStatus() == AssignmentStatus.ASSIGNED) {
+                Result<Volume, Error> sum = total.add(assignment.getVolume());
+                if (sum.isFailure()) {
+                    return false;
+                }
+                total = sum.getValue();
+            }
+        }
+        return total.isLessThanOrEqualTo(maxVolume);
     }
 
     public Result<Assignment, Error> assignOrder(UUID orderId, Volume volume, Location orderLocation) {

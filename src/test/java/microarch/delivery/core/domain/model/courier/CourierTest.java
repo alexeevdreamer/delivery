@@ -83,6 +83,17 @@ class CourierTest {
     }
 
     @Test
+    void activeAssignmentLookupStopsMatchingAfterCompletion() {
+        Courier courier = courier(1, 1);
+        courier.assignOrder(ORDER_ID, volume(2), location(1, 1)).getValue();
+
+        assertThat(courier.hasActiveAssignmentFor(ORDER_ID)).isTrue();
+        assertThat(courier.hasActiveAssignmentFor(UUID.randomUUID())).isFalse();
+        assertThat(courier.completeAssignment(ORDER_ID).isSuccess()).isTrue();
+        assertThat(courier.hasActiveAssignmentFor(ORDER_ID)).isFalse();
+    }
+
+    @Test
     void completionRequiresKnownOrderId() {
         Courier courier = courier(1, 1);
 
@@ -112,6 +123,8 @@ class CourierTest {
         assertThat(courier.canTakeOrder(volume(Integer.MAX_VALUE))).isFalse();
         assertThat(courier.assignOrder(ORDER_ID, volume(Integer.MAX_VALUE), location(1, 1)).getError().getCode())
                 .isEqualTo("courier.capacity.exceeded");
+        assertThat(courier.assignOrder(ORDER_ID, volume(1), location(1, 1)).isSuccess()).isTrue();
+        assertThat(courier.canTakeOrder(volume(Integer.MAX_VALUE))).isFalse();
     }
 
     private static Courier courier(int x, int y) {
