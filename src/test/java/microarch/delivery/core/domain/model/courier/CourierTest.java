@@ -112,6 +112,8 @@ class CourierTest {
         assertThat(courier.canTakeOrder(volume(Integer.MAX_VALUE))).isFalse();
         assertThat(courier.assignOrder(ORDER_ID, volume(Integer.MAX_VALUE), location(1, 1)).getError().getCode())
                 .isEqualTo("courier.capacity.exceeded");
+        assertThat(courier.assignOrder(ORDER_ID, volume(1), location(1, 1)).isSuccess()).isTrue();
+        assertThat(courier.canTakeOrder(volume(Integer.MAX_VALUE))).isFalse();
     }
 
     private static Courier courier(int x, int y) {
