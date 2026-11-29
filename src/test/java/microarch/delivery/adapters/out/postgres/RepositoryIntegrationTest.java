@@ -68,6 +68,8 @@ class RepositoryIntegrationTest {
         assertThat(orders.findById(completed.getId()).orElseThrow().getStatus()).isEqualTo(OrderStatus.COMPLETED);
         assertThat(orders.findAnyCreated().orElseThrow().getId()).isEqualTo(created.getId());
         assertThat(orders.findAllAssigned()).extracting(Order::getId).containsExactly(assigned.getId());
+        assertThat(orders.findAllNotCompleted()).extracting(Order::getId).containsExactlyInAnyOrder(created.getId(),
+                assigned.getId());
         assertThat(orders.findById(UUID.randomUUID())).isEmpty();
 
         created.assign().getOrElseThrow();
