@@ -86,6 +86,14 @@ public final class Courier extends Aggregate<UUID> {
         return List.copyOf(assignments);
     }
 
+    public boolean hasActiveAssignmentFor(UUID orderId) {
+        if (orderId == null) {
+            return false;
+        }
+        return assignments.stream().anyMatch(assignment -> assignment.getOrderId().equals(orderId)
+                && assignment.getStatus() == AssignmentStatus.ASSIGNED);
+    }
+
     public boolean canTakeOrder(Volume volume) {
         if (volume == null) {
             return false;

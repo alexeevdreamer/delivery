@@ -27,6 +27,10 @@ public final class OrderDispatchService {
         if (couriers.stream().anyMatch(courier -> courier == null)) {
             return Result.failure(GeneralErrors.valueIsRequired("courier"));
         }
+        if (couriers.stream().anyMatch(courier -> courier.hasActiveAssignmentFor(order.getId()))) {
+            return Result.failure(
+                    Error.of("dispatch.order.already.assigned", "Order already has an active courier assignment"));
+        }
 
         List<Courier> eligible = couriers.stream().filter(courier -> courier.canTakeOrder(order.getVolume()))
                 .sorted(Comparator.comparingInt(courier -> courier.getLocation().distanceTo(order.getLocation())))
@@ -36,9 +40,7 @@ public final class OrderDispatchService {
             Result<Assignment, Error> assignment = courier.assignOrder(order.getId(), order.getVolume(),
                     order.getLocation());
             if (assignment.isFailure()) {
-                // A courier already holding this order cannot be the winner.
-                if ("courier.order.already.assigned".equals(assignment.getError().getCode())
-                        || "courier.capacity.exceeded".equals(assignment.getError().getCode())) {
+                if ("courier.capacity.exceeded".equals(assignment.getError().getCode())) {
                     continue;
                 }
                 return Result.failure(assignment.getError());

@@ -72,16 +72,18 @@ class OrderDispatchServiceTest {
     }
 
     @Test
-    void triesNextCourierWhenNearestAlreadyHoldsTheOrder() {
+    void rejectsOrderAlreadyAssignedToAnyCourierBeforeCapacityFiltering() {
         Order order = order(3, 3, 2);
-        Courier duplicate = courier(3, 3);
-        Courier available = courier(3, 4);
-        duplicate.assignOrder(order.getId(), order.getVolume(), order.getLocation()).getValue();
+        Courier available = courier(3, 3);
+        Courier alreadyAssigned = courier(8, 8);
+        alreadyAssigned.assignOrder(order.getId(), volume(20), order.getLocation()).getValue();
 
-        assertThat(service.dispatch(order, List.of(duplicate, available)).getValue()).isSameAs(available);
-        assertThat(duplicate.getAssignments()).hasSize(1);
-        assertThat(available.getAssignments()).hasSize(1);
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.ASSIGNED);
+        Result<Courier, Error> result = service.dispatch(order, List.of(available, alreadyAssigned));
+
+        assertThat(result.getError().getCode()).isEqualTo("dispatch.order.already.assigned");
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CREATED);
+        assertThat(available.getAssignments()).isEmpty();
+        assertThat(alreadyAssigned.getAssignments()).hasSize(1);
     }
 
     @Test
