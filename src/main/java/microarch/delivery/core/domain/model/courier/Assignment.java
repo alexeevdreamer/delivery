@@ -36,6 +36,21 @@ public final class Assignment extends BaseEntity<UUID> {
         return Result.success(new Assignment(id, orderId, volume, location));
     }
 
+    /** Restores a historical status without checking the courier's current position. */
+    public static Result<Assignment, Error> restore(UUID id, UUID orderId, Volume volume, Location location,
+            AssignmentStatus status) {
+        if (status == null) {
+            return Result.failure(GeneralErrors.valueIsRequired("status"));
+        }
+        Result<Assignment, Error> created = create(id, orderId, volume, location);
+        if (created.isFailure()) {
+            return created;
+        }
+        Assignment assignment = created.getValue();
+        assignment.status = status;
+        return Result.success(assignment);
+    }
+
     public UUID getOrderId() {
         return orderId;
     }

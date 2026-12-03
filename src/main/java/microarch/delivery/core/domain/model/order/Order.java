@@ -33,6 +33,25 @@ public final class Order extends Aggregate<UUID> {
         return Result.success(new Order(id, location, volume));
     }
 
+    /** Rebuilds a persisted order using its normal status transitions. */
+    public static Result<Order, Error> restore(UUID id, Location location, Volume volume, OrderStatus status) {
+        if (status == null) {
+            return Result.failure(GeneralErrors.valueIsRequired("status"));
+        }
+        Result<Order, Error> created = create(id, location, volume);
+        if (created.isFailure()) {
+            return created;
+        }
+        Order order = created.getValue();
+        if (status == OrderStatus.ASSIGNED || status == OrderStatus.COMPLETED) {
+            order.assign().getOrElseThrow();
+        }
+        if (status == OrderStatus.COMPLETED) {
+            order.complete().getOrElseThrow();
+        }
+        return Result.success(order);
+    }
+
     public Location getLocation() {
         return location;
     }
