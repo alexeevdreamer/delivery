@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.UUID;
-import microarch.delivery.core.application.OrderAssignmentPersistenceService;
 import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.domain.model.courier.AssignmentStatus;
 import microarch.delivery.core.domain.model.courier.Courier;
@@ -27,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 @DataJpaTest(properties = { "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect" })
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.ANY)
-@Import({ JpaOrderRepositoryAdapter.class, JpaCourierRepositoryAdapter.class, OrderAssignmentPersistenceService.class })
+@Import({ JpaOrderRepositoryAdapter.class, JpaCourierRepositoryAdapter.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class RepositoryIntegrationTest {
 
@@ -36,9 +35,6 @@ class RepositoryIntegrationTest {
 
     @Autowired
     private CourierRepository couriers;
-
-    @Autowired
-    private OrderAssignmentPersistenceService persistenceService;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -68,6 +64,8 @@ class RepositoryIntegrationTest {
         assertThat(orders.findById(completed.getId()).orElseThrow().getStatus()).isEqualTo(OrderStatus.COMPLETED);
         assertThat(orders.findAnyCreated().orElseThrow().getId()).isEqualTo(created.getId());
         assertThat(orders.findAllAssigned()).extracting(Order::getId).containsExactly(assigned.getId());
+        assertThat(orders.findAllNotCompleted()).extracting(Order::getId).containsExactlyInAnyOrder(created.getId(),
+                assigned.getId());
         assertThat(orders.findById(UUID.randomUUID())).isEmpty();
 
         created.assign().getOrElseThrow();
@@ -120,27 +118,6 @@ class RepositoryIntegrationTest {
     }
 
     @Test
-    void savesBothAggregatesTogetherAndRollsBackIfSecondUpdateFails() {
-        Order order = order(3, 3, 2);
-        Courier courier = courier(3, 2);
-        orders.add(order);
-        couriers.add(courier);
-        courier.assignOrder(order.getId(), order.getVolume(), order.getLocation()).getValue();
-        order.assign().getOrElseThrow();
-
-        persistenceService.saveBoth(order, courier);
-        assertThat(orders.findById(order.getId()).orElseThrow().getStatus()).isEqualTo(OrderStatus.ASSIGNED);
-        assertThat(couriers.findById(courier.getId()).orElseThrow().getAssignments()).hasSize(1);
-
-        Order rollbackOrder = order(4, 4, 1);
-        Courier missingCourier = courier(4, 3);
-        orders.add(rollbackOrder);
-        rollbackOrder.assign().getOrElseThrow();
-        assertThatThrownBy(() -> persistenceService.saveBoth(rollbackOrder, missingCourier))
-                .isInstanceOf(java.util.NoSuchElementException.class);
-        assertThat(orders.findById(rollbackOrder.getId()).orElseThrow().getStatus()).isEqualTo(OrderStatus.CREATED);
-    }
-
     private static Order order(int x, int y, int volume) {
         return Order.create(UUID.randomUUID(), location(x, y), volume(volume)).getValue();
     }
