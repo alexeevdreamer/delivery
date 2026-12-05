@@ -2,7 +2,7 @@ package microarch.delivery;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import microarch.delivery.core.application.OrderAssignmentPersistenceService;
+import microarch.delivery.core.application.handler.AssignOrderHandler;
 import microarch.delivery.core.domain.repository.CourierRepository;
 import microarch.delivery.core.domain.repository.OrderRepository;
 import org.junit.jupiter.api.Test;
@@ -23,12 +23,12 @@ class DeliveryApplicationTest {
     private CourierRepository couriers;
 
     @Autowired
-    private OrderAssignmentPersistenceService persistenceService;
+    private AssignOrderHandler assignOrder;
 
     @Test
-    void startsWithRepositoriesAndTransactionService() {
+    void startsWithRepositoriesAndUseCases() {
         assertThat(orders).isNotNull();
         assertThat(couriers).isNotNull();
-        assertThat(persistenceService).isNotNull();
+        assertThat(assignOrder).isNotNull();
     }
 }

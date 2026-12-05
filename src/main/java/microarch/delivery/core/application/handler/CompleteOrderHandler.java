@@ -4,7 +4,6 @@ import libs.errs.Error;
 import libs.errs.GeneralErrors;
 import libs.errs.Guard;
 import libs.errs.UnitResult;
-import microarch.delivery.core.application.OrderAssignmentPersistenceService;
 import microarch.delivery.core.application.command.CompleteOrderCommand;
 import microarch.delivery.core.domain.model.courier.Courier;
 import microarch.delivery.core.domain.model.order.Order;
@@ -18,13 +17,10 @@ public class CompleteOrderHandler {
 
     private final CourierRepository couriers;
     private final OrderRepository orders;
-    private final OrderAssignmentPersistenceService persistenceService;
 
-    public CompleteOrderHandler(CourierRepository couriers, OrderRepository orders,
-            OrderAssignmentPersistenceService persistenceService) {
+    public CompleteOrderHandler(CourierRepository couriers, OrderRepository orders) {
         this.couriers = couriers;
         this.orders = orders;
-        this.persistenceService = persistenceService;
     }
 
     @Transactional
@@ -53,7 +49,8 @@ public class CompleteOrderHandler {
         if (completion.isFailure()) {
             return completion;
         }
-        persistenceService.saveBoth(order, courier);
+        orders.update(order);
+        couriers.update(courier);
         return UnitResult.success();
     }
 }
