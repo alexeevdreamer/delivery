@@ -5,7 +5,6 @@ import java.util.Optional;
 import java.util.UUID;
 import libs.errs.Error;
 import libs.errs.Result;
-import microarch.delivery.core.application.OrderAssignmentPersistenceService;
 import microarch.delivery.core.domain.model.courier.Courier;
 import microarch.delivery.core.domain.model.order.Order;
 import microarch.delivery.core.domain.repository.CourierRepository;
@@ -20,14 +19,12 @@ public class AssignOrderHandler {
     private final OrderRepository orders;
     private final CourierRepository couriers;
     private final OrderDispatchService dispatchService;
-    private final OrderAssignmentPersistenceService persistenceService;
 
-    public AssignOrderHandler(OrderRepository orders, CourierRepository couriers, OrderDispatchService dispatchService,
-            OrderAssignmentPersistenceService persistenceService) {
+    public AssignOrderHandler(OrderRepository orders, CourierRepository couriers,
+            OrderDispatchService dispatchService) {
         this.orders = orders;
         this.couriers = couriers;
         this.dispatchService = dispatchService;
-        this.persistenceService = persistenceService;
     }
 
     @Transactional
@@ -41,7 +38,8 @@ public class AssignOrderHandler {
         if (assignment.isFailure()) {
             return Result.failure(assignment.getError());
         }
-        persistenceService.saveBoth(order.get(), assignment.getValue());
+        orders.update(order.get());
+        couriers.update(assignment.getValue());
         return Result.success(assignment.getValue().getId());
     }
 }

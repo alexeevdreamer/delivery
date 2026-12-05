@@ -15,6 +15,7 @@ import microarch.delivery.core.application.handler.GetAllCouriersHandler;
 import microarch.delivery.core.application.handler.GetNotCompletedOrdersHandler;
 import microarch.delivery.core.application.handler.MoveCourierHandler;
 import microarch.delivery.core.application.query.CourierDto;
+import microarch.delivery.core.application.query.LocationDto;
 import microarch.delivery.core.application.query.OrderDto;
 import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.domain.model.courier.AssignmentStatus;
@@ -67,32 +68,31 @@ class UseCaseIntegrationTest {
     @Test
     void createsOrdersAndCouriersAndReturnsMapData() {
         UUID orderId = UUID.randomUUID();
-        assertThat(createOrder.handle(new CreateOrderCommand(orderId, "Russia", "Moscow", "Tverskaya", "1", "2", 3))
-                .getValue()).isEqualTo(orderId);
-        UUID courierId = createCourier.handle(new CreateCourierCommand("Alex")).getValue();
+        assertThat(createOrder.handle(orderCommand(orderId, 3)).getValue()).isEqualTo(orderId);
+        UUID courierId = createCourier.handle(courierCommand("Alex")).getValue();
 
         Order savedOrder = orders.findById(orderId).orElseThrow();
         assertThat(savedOrder.getStatus()).isEqualTo(OrderStatus.CREATED);
         assertThat(savedOrder.getLocation().getX()).isBetween(1, 10);
         assertThat(savedOrder.getLocation().getY()).isBetween(1, 10);
-        assertThat(getNotCompletedOrders.handle()).containsExactly(new OrderDto(orderId, savedOrder.getLocation()));
-        assertThat(getAllCouriers.handle()).containsExactly(new CourierDto(courierId, "Alex", location(1, 1)));
+        assertThat(getNotCompletedOrders.handle()).containsExactly(new OrderDto(orderId,
+                new LocationDto(savedOrder.getLocation().getX(), savedOrder.getLocation().getY())));
+        assertThat(getAllCouriers.handle()).containsExactly(new CourierDto(courierId, "Alex", new LocationDto(1, 1)));
 
-        assertThat(createOrder.handle(new CreateOrderCommand(orderId, "Russia", "Moscow", "Tverskaya", "1", "2", 3))
-                .getError().getCode()).isEqualTo("order.already.exists");
+        assertThat(createOrder.handle(orderCommand(orderId, 3)).getError().getCode()).isEqualTo("order.already.exists");
         assertThat(orders.findById(orderId).orElseThrow().getLocation()).isEqualTo(savedOrder.getLocation());
     }
 
     @Test
     void assignsThenCompletesOrderAndPersistsBothAggregates() {
-        UUID courierId = createCourier.handle(new CreateCourierCommand("Alex")).getValue();
+        UUID courierId = createCourier.handle(courierCommand("Alex")).getValue();
         UUID orderId = UUID.randomUUID();
         orders.add(Order.create(orderId, location(1, 1), Volume.create(3).getValue()).getValue());
 
         assertThat(assignOrder.handle().getValue()).isEqualTo(courierId);
         assertThat(orders.findById(orderId).orElseThrow().getStatus()).isEqualTo(OrderStatus.ASSIGNED);
         assertThat(couriers.findById(courierId).orElseThrow().getAssignments()).hasSize(1);
-        assertThat(getNotCompletedOrders.handle()).containsExactly(new OrderDto(orderId, location(1, 1)));
+        assertThat(getNotCompletedOrders.handle()).containsExactly(new OrderDto(orderId, new LocationDto(1, 1)));
 
         assertThat(completeOrder.handle(new CompleteOrderCommand(courierId, orderId)).isSuccess()).isTrue();
         assertThat(orders.findById(orderId).orElseThrow().getStatus()).isEqualTo(OrderStatus.COMPLETED);
@@ -103,7 +103,7 @@ class UseCaseIntegrationTest {
 
     @Test
     void rejectsInvalidMovementAndPrematureCompletionWithoutSavingChanges() {
-        UUID courierId = createCourier.handle(new CreateCourierCommand("Alex")).getValue();
+        UUID courierId = createCourier.handle(courierCommand("Alex")).getValue();
         UUID orderId = UUID.randomUUID();
         orders.add(Order.create(orderId, location(3, 1), Volume.create(2).getValue()).getValue());
 
@@ -122,5 +122,13 @@ class UseCaseIntegrationTest {
 
     private static Location location(int x, int y) {
         return Location.create(x, y).getValue();
+    }
+
+    private static CreateOrderCommand orderCommand(UUID id, int volume) {
+        return CreateOrderCommand.create(id, "Russia", "Moscow", "Tverskaya", "1", "2", volume).getValue();
+    }
+
+    private static CreateCourierCommand courierCommand(String name) {
+        return CreateCourierCommand.create(name).getValue();
     }
 }
