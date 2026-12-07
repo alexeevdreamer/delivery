@@ -1,8 +1,11 @@
 package microarch.delivery.core.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
 import java.util.UUID;
+import libs.errs.Result;
 import microarch.delivery.core.application.command.CompleteOrderCommand;
 import microarch.delivery.core.application.command.CreateCourierCommand;
 import microarch.delivery.core.application.command.CreateOrderCommand;
@@ -14,6 +17,7 @@ import microarch.delivery.core.application.handler.CreateOrderHandler;
 import microarch.delivery.core.application.handler.GetAllCouriersHandler;
 import microarch.delivery.core.application.handler.GetNotCompletedOrdersHandler;
 import microarch.delivery.core.application.handler.MoveCourierHandler;
+import microarch.delivery.core.application.port.GeoService;
 import microarch.delivery.core.application.query.CourierDto;
 import microarch.delivery.core.application.query.LocationDto;
 import microarch.delivery.core.application.query.OrderDto;
@@ -29,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
         "delivery.assignment-job.enabled=false",
@@ -37,6 +42,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
         "spring.datasource.password=", "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect" })
 class UseCaseIntegrationTest {
+
+    @MockitoBean
+    private GeoService geoService;
 
     @Autowired
     private CreateOrderHandler createOrder;
@@ -61,6 +69,7 @@ class UseCaseIntegrationTest {
 
     @BeforeEach
     void clearDatabase() {
+        when(geoService.getLocation(any())).thenReturn(Result.success(location(4, 5)));
         jdbc.update("DELETE FROM assignments");
         jdbc.update("DELETE FROM couriers");
         jdbc.update("DELETE FROM orders");
@@ -74,8 +83,7 @@ class UseCaseIntegrationTest {
 
         Order savedOrder = orders.findById(orderId).orElseThrow();
         assertThat(savedOrder.getStatus()).isEqualTo(OrderStatus.CREATED);
-        assertThat(savedOrder.getLocation().getX()).isBetween(1, 10);
-        assertThat(savedOrder.getLocation().getY()).isBetween(1, 10);
+        assertThat(savedOrder.getLocation()).isEqualTo(location(4, 5));
         assertThat(getNotCompletedOrders.handle()).containsExactly(new OrderDto(orderId,
                 new LocationDto(savedOrder.getLocation().getX(), savedOrder.getLocation().getY())));
         assertThat(getAllCouriers.handle()).containsExactly(new CourierDto(courierId, "Alex", new LocationDto(1, 1)));

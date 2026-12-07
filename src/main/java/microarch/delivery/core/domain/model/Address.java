@@ -3,7 +3,6 @@ package microarch.delivery.core.domain.model;
 import java.util.List;
 import libs.ddd.ValueObject;
 import libs.errs.Error;
-import libs.errs.GeneralErrors;
 import libs.errs.Guard;
 import libs.errs.Result;
 
@@ -33,6 +32,10 @@ public final class Address extends ValueObject<Address> {
             return Result.failure(error);
         }
         return Result.success(new Address(country, city, street, house, apartment));
+    }
+
+    public String getStreet() {
+        return street;
     }
 
     @Override
