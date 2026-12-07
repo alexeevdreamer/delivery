@@ -117,7 +117,6 @@ class RepositoryIntegrationTest {
         assertThatThrownBy(() -> couriers.add(courier)).isInstanceOf(IllegalStateException.class);
     }
 
-    @Test
     private static Order order(int x, int y, int volume) {
         return Order.create(UUID.randomUUID(), location(x, y), volume(volume)).getValue();
     }

@@ -2,7 +2,6 @@ package microarch.delivery.core.application.handler;
 
 import libs.errs.Error;
 import libs.errs.GeneralErrors;
-import libs.errs.Guard;
 import libs.errs.UnitResult;
 import microarch.delivery.core.application.command.MoveCourierCommand;
 import microarch.delivery.core.domain.model.courier.Courier;
@@ -23,11 +22,6 @@ public class MoveCourierHandler {
     public UnitResult<Error> handle(MoveCourierCommand command) {
         if (command == null) {
             return UnitResult.failure(GeneralErrors.valueIsRequired("command"));
-        }
-        Error error = Guard.combine(Guard.againstNullOrEmpty(command.courierId(), "courierId"),
-                command.location() == null ? GeneralErrors.valueIsRequired("location") : null);
-        if (error != null) {
-            return UnitResult.failure(error);
         }
         Courier courier = couriers.findById(command.courierId()).orElse(null);
         if (courier == null) {
