@@ -108,13 +108,13 @@ class UseCaseIntegrationTest {
         UUID orderId = UUID.randomUUID();
         orders.add(Order.create(orderId, location(3, 1), Volume.create(2).getValue()).getValue());
 
-        assertThat(moveCourier.handle(new MoveCourierCommand(courierId, location(3, 1))).isFailure()).isTrue();
+        assertThat(moveCourier.handle(MoveCourierCommand.create(courierId, 3, 1).getValue()).isFailure()).isTrue();
         assertThat(couriers.findById(courierId).orElseThrow().getLocation()).isEqualTo(location(1, 1));
-        assertThat(moveCourier.handle(new MoveCourierCommand(courierId, location(2, 1))).isSuccess()).isTrue();
+        assertThat(moveCourier.handle(MoveCourierCommand.create(courierId, 2, 1).getValue()).isSuccess()).isTrue();
         assertThat(couriers.findById(courierId).orElseThrow().getLocation()).isEqualTo(location(2, 1));
 
         assertThat(assignOrder.handle().isSuccess()).isTrue();
-        assertThat(moveCourier.handle(new MoveCourierCommand(courierId, location(1, 1))).isSuccess()).isTrue();
+        assertThat(moveCourier.handle(MoveCourierCommand.create(courierId, 1, 1).getValue()).isSuccess()).isTrue();
         assertThat(completeOrder.handle(new CompleteOrderCommand(courierId, orderId)).isFailure()).isTrue();
         assertThat(orders.findById(orderId).orElseThrow().getStatus()).isEqualTo(OrderStatus.ASSIGNED);
         assertThat(couriers.findById(courierId).orElseThrow().getAssignments().getFirst().getStatus())

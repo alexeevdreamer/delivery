@@ -92,11 +92,11 @@ public class DeliveryHttpController
         if (body == null || body.getX() == null || body.getY() == null) {
             throw HttpUseCaseException.badRequest("Location coordinates are required");
         }
-        var location = microarch.delivery.core.domain.model.Location.create(body.getX(), body.getY());
-        if (location.isFailure()) {
-            throw HttpUseCaseException.from(location.getError());
+        var command = MoveCourierCommand.create(courierId, body.getX(), body.getY());
+        if (command.isFailure()) {
+            throw HttpUseCaseException.from(command.getError());
         }
-        var result = moveCourier.handle(new MoveCourierCommand(courierId, location.getValue()));
+        var result = moveCourier.handle(command.getValue());
         if (result.isFailure()) {
             throw HttpUseCaseException.from(result.getError());
         }

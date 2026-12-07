@@ -2,6 +2,7 @@ package microarch.delivery.adapters.in.http;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.UUID;
 import microarch.delivery.adapters.in.http.model.Address;
 import microarch.delivery.adapters.in.http.model.CreateCourierResponse;
@@ -103,6 +104,22 @@ class DeliveryHttpIntegrationTest {
         assertThat(tooFar.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(http.getForObject("/api/v1/couriers", Courier[].class))
                 .containsExactly(new Courier(courierId, "Alex", new Location(1, 1)));
+    }
+
+    @Test
+    void rejectsInvalidCoordinatesWithoutMovingCourier() {
+        UUID courierId = http.postForObject("/api/v1/couriers", new NewCourier("Alex"), CreateCourierResponse.class)
+                .getCourierId();
+
+        for (Location location : List.of(new Location(0, 1), new Location(11, 1), new Location(1, 0),
+                new Location(1, 11), new Location(null, 1), new Location(1, null))) {
+            ResponseEntity<Error> response = http.postForEntity("/api/v1/couriers/" + courierId + "/move", location,
+                    Error.class);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getBody().getCode()).isEqualTo(400);
+            assertThat(http.getForObject("/api/v1/couriers", Courier[].class))
+                    .containsExactly(new Courier(courierId, "Alex", new Location(1, 1)));
+        }
     }
 
     @TestConfiguration
