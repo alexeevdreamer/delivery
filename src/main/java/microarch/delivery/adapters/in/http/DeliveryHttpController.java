@@ -23,6 +23,7 @@ import microarch.delivery.core.application.handler.CreateOrderHandler;
 import microarch.delivery.core.application.handler.GetAllCouriersHandler;
 import microarch.delivery.core.application.handler.GetNotCompletedOrdersHandler;
 import microarch.delivery.core.application.handler.MoveCourierHandler;
+import microarch.delivery.core.application.query.LocationDto;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -58,9 +59,12 @@ public class DeliveryHttpController
         if (address.getApartment() == null) {
             throw HttpUseCaseException.badRequest("Apartment is required");
         }
-        CreateOrderCommand command = new CreateOrderCommand(body.getId(), address.getCountry(), address.getCity(),
+        var command = CreateOrderCommand.create(body.getId(), address.getCountry(), address.getCity(),
                 address.getStreet(), address.getHouse(), address.getApartment(), body.getVolume());
-        var result = createOrder.handle(command);
+        if (command.isFailure()) {
+            throw HttpUseCaseException.from(command.getError());
+        }
+        var result = createOrder.handle(command.getValue());
         if (result.isFailure()) {
             throw HttpUseCaseException.from(result.getError());
         }
@@ -72,7 +76,11 @@ public class DeliveryHttpController
         if (body == null) {
             throw HttpUseCaseException.badRequest("Courier is required");
         }
-        var result = createCourier.handle(new CreateCourierCommand(body.getName()));
+        var command = CreateCourierCommand.create(body.getName());
+        if (command.isFailure()) {
+            throw HttpUseCaseException.from(command.getError());
+        }
+        var result = createCourier.handle(command.getValue());
         if (result.isFailure()) {
             throw HttpUseCaseException.from(result.getError());
         }
@@ -122,8 +130,7 @@ public class DeliveryHttpController
         return ResponseEntity.ok(response);
     }
 
-    private static microarch.delivery.adapters.in.http.model.Location toHttpLocation(
-            microarch.delivery.core.domain.model.Location location) {
-        return new microarch.delivery.adapters.in.http.model.Location(location.getX(), location.getY());
+    private static microarch.delivery.adapters.in.http.model.Location toHttpLocation(LocationDto location) {
+        return new microarch.delivery.adapters.in.http.model.Location(location.x(), location.y());
     }
 }
