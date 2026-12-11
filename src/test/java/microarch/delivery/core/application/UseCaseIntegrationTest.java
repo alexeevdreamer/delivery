@@ -36,7 +36,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = { "delivery.outbox.enabled=false",
         "spring.kafka.listener.auto-startup=false", "delivery.assignment-job.enabled=false",
         "spring.datasource.url=jdbc:h2:mem:delivery-use-cases;DB_CLOSE_DELAY=-1",
         "spring.datasource.driver-class-name=org.h2.Driver", "spring.datasource.username=sa",
@@ -77,6 +77,7 @@ class UseCaseIntegrationTest {
         jdbc.update("DELETE FROM assignments");
         jdbc.update("DELETE FROM couriers");
         jdbc.update("DELETE FROM orders");
+        jdbc.update("DELETE FROM outbox");
     }
 
     @Test

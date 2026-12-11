@@ -36,7 +36,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import queues.basket.events.BasketEventsProto;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = { "delivery.outbox.enabled=false",
         "delivery.assignment-job.enabled=false", "spring.kafka.listener.auto-startup=true",
         "logging.level.org.apache.kafka=WARN", "logging.level.kafka=WARN", "logging.level.state.change.logger=WARN",
         "spring.kafka.consumer.group-id=delivery-module10-test", "app.kafka.basket-events-topic=basket.events",
@@ -80,6 +80,7 @@ class BasketEventsConsumerIntegrationTest {
         jdbc.update("DELETE FROM assignments");
         jdbc.update("DELETE FROM couriers");
         jdbc.update("DELETE FROM orders");
+        jdbc.update("DELETE FROM outbox");
         geoServer.failNextRequests(0);
     }
 
