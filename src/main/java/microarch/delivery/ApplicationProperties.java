@@ -59,6 +59,15 @@ public class ApplicationProperties {
     public static class Kafka {
         private String orderEventsTopic;
         private String basketEventsTopic;
+        private long publishTimeoutMillis = 10000;
+
+        public long getPublishTimeoutMillis() {
+            return publishTimeoutMillis;
+        }
+
+        public void setPublishTimeoutMillis(long publishTimeoutMillis) {
+            this.publishTimeoutMillis = publishTimeoutMillis;
+        }
 
         public String getOrderEventsTopic() {
             return orderEventsTopic;

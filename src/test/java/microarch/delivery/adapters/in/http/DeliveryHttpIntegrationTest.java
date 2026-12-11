@@ -14,6 +14,7 @@ import microarch.delivery.adapters.in.http.model.NewCourier;
 import microarch.delivery.adapters.in.http.model.NewOrder;
 import microarch.delivery.adapters.in.http.model.Order;
 import microarch.delivery.core.application.handler.AssignOrderHandler;
+import microarch.delivery.core.application.port.OrderEventsPublisher;
 import microarch.delivery.support.TestGeoServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.kafka.listener.auto-startup=false", "delivery.assignment-job.enabled=false",
@@ -34,6 +36,9 @@ import org.springframework.test.context.DynamicPropertySource;
         "spring.datasource.password=", "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect" })
 class DeliveryHttpIntegrationTest {
+
+    @MockitoBean
+    private OrderEventsPublisher orderEventsPublisher;
 
     private static TestGeoServer geoServer;
 

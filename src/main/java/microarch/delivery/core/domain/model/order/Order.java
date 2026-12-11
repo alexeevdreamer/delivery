@@ -8,6 +8,8 @@ import libs.errs.Guard;
 import libs.errs.Result;
 import libs.errs.UnitResult;
 import microarch.delivery.core.domain.model.Location;
+import microarch.delivery.core.domain.event.OrderAssignedDomainEvent;
+import microarch.delivery.core.domain.event.OrderCompletedDomainEvent;
 
 /** An order controls its own lifecycle. */
 public final class Order extends Aggregate<UUID> {
@@ -49,6 +51,8 @@ public final class Order extends Aggregate<UUID> {
         if (status == OrderStatus.COMPLETED) {
             order.complete().getOrElseThrow();
         }
+        // Rehydration describes persisted history, not new business actions.
+        order.clearDomainEvents();
         return Result.success(order);
     }
 
@@ -69,6 +73,7 @@ public final class Order extends Aggregate<UUID> {
             return UnitResult.failure(Error.of("order.cannot.assign", "Only a created order can be assigned"));
         }
         status = OrderStatus.ASSIGNED;
+        raiseDomainEvent(new OrderAssignedDomainEvent(getId()));
         return UnitResult.success();
     }
 
@@ -77,6 +82,7 @@ public final class Order extends Aggregate<UUID> {
             return UnitResult.failure(Error.of("order.cannot.complete", "Only an assigned order can be completed"));
         }
         status = OrderStatus.COMPLETED;
+        raiseDomainEvent(new OrderCompletedDomainEvent(getId()));
         return UnitResult.success();
     }
 }

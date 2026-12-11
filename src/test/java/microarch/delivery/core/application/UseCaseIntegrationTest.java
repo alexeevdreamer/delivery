@@ -18,6 +18,7 @@ import microarch.delivery.core.application.handler.GetAllCouriersHandler;
 import microarch.delivery.core.application.handler.GetNotCompletedOrdersHandler;
 import microarch.delivery.core.application.handler.MoveCourierHandler;
 import microarch.delivery.core.application.port.GeoService;
+import microarch.delivery.core.application.port.OrderEventsPublisher;
 import microarch.delivery.core.application.query.CourierDto;
 import microarch.delivery.core.application.query.LocationDto;
 import microarch.delivery.core.application.query.OrderDto;
@@ -45,6 +46,9 @@ class UseCaseIntegrationTest {
 
     @MockitoBean
     private GeoService geoService;
+
+    @MockitoBean
+    private OrderEventsPublisher orderEventsPublisher;
 
     @Autowired
     private CreateOrderHandler createOrder;
