@@ -13,28 +13,40 @@ import microarch.delivery.adapters.in.http.model.Location;
 import microarch.delivery.adapters.in.http.model.NewCourier;
 import microarch.delivery.adapters.in.http.model.NewOrder;
 import microarch.delivery.adapters.in.http.model.Order;
-import microarch.delivery.core.application.OrderLocationProvider;
 import microarch.delivery.core.application.handler.AssignOrderHandler;
+import microarch.delivery.support.TestGeoServer;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "delivery.assignment-job.enabled=false", "spring.datasource.url=jdbc:h2:mem:delivery-http;DB_CLOSE_DELAY=-1",
         "spring.datasource.driver-class-name=org.h2.Driver", "spring.datasource.username=sa",
         "spring.datasource.password=", "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect" })
-@Import(DeliveryHttpIntegrationTest.FixedLocationConfig.class)
 class DeliveryHttpIntegrationTest {
+
+    private static TestGeoServer geoServer;
+
+    @DynamicPropertySource
+    static void configureGeo(DynamicPropertyRegistry registry) throws java.io.IOException {
+        geoServer = new TestGeoServer();
+        registry.add("app.grpc.geo-service.host", () -> "localhost");
+        registry.add("app.grpc.geo-service.port", geoServer::getPort);
+    }
+
+    @AfterAll
+    static void stopGeo() throws InterruptedException {
+        geoServer.close();
+    }
 
     @Autowired
     private TestRestTemplate http;
@@ -58,7 +70,7 @@ class DeliveryHttpIntegrationTest {
         UUID courierId = courierResponse.getBody().getCourierId();
 
         UUID orderId = UUID.randomUUID();
-        NewOrder newOrder = new NewOrder(orderId, new Address("Russia", "Moscow", "Tverskaya", "1", "2"), 3);
+        NewOrder newOrder = new NewOrder(orderId, new Address("Russia", "Moscow", "Тестировочная", "1", "2"), 3);
         ResponseEntity<CreateOrderResponse> orderResponse = http.postForEntity("/api/v1/orders", newOrder,
                 CreateOrderResponse.class);
         assertThat(orderResponse.getStatusCode()).isEqualTo(HttpStatus.CREATED);
@@ -84,13 +96,13 @@ class DeliveryHttpIntegrationTest {
     @Test
     void returnsContractErrorsForInvalidInputAndConflicts() {
         ResponseEntity<Error> invalid = http.postForEntity("/api/v1/orders",
-                new NewOrder(UUID.randomUUID(), new Address("Russia", "Moscow", "Street", "1", "2"), null),
+                new NewOrder(UUID.randomUUID(), new Address("Russia", "Moscow", "Тестировочная", "1", "2"), null),
                 Error.class);
         assertThat(invalid.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(invalid.getBody().getCode()).isEqualTo(400);
 
         UUID orderId = UUID.randomUUID();
-        NewOrder order = new NewOrder(orderId, new Address("Russia", "Moscow", "Street", "1", "2"), 2);
+        NewOrder order = new NewOrder(orderId, new Address("Russia", "Moscow", "Тестировочная", "1", "2"), 2);
         assertThat(http.postForEntity("/api/v1/orders", order, CreateOrderResponse.class).getStatusCode())
                 .isEqualTo(HttpStatus.CREATED);
         ResponseEntity<Error> duplicate = http.postForEntity("/api/v1/orders", order, Error.class);
@@ -122,13 +134,27 @@ class DeliveryHttpIntegrationTest {
         }
     }
 
-    @TestConfiguration
-    static class FixedLocationConfig {
+    @Test
+    void createsOrderAtLocationReturnedByGeoForTheRequestedStreet() {
+        UUID orderId = UUID.randomUUID();
+        NewOrder order = new NewOrder(orderId, new Address("Russia", "Moscow", "Серверная", "1", "2"), 2);
 
-        @Bean
-        @Primary
-        OrderLocationProvider fixedLocation() {
-            return () -> microarch.delivery.core.domain.model.Location.create(1, 1).getValueOrThrow();
+        assertThat(http.postForEntity("/api/v1/orders", order, CreateOrderResponse.class).getStatusCode())
+                .isEqualTo(HttpStatus.CREATED);
+        assertThat(http.getForObject("/api/v1/orders/active", Order[].class))
+                .containsExactly(new Order(orderId, new Location(6, 6)));
+    }
+
+    @Test
+    void doesNotSaveOrderWhenGeoFailsOrReturnsInvalidLocation() {
+        for (String street : List.of("unavailable", "missing", "invalid")) {
+            NewOrder order = new NewOrder(UUID.randomUUID(), new Address("Russia", "Moscow", street, "1", "2"), 2);
+
+            ResponseEntity<Error> response = http.postForEntity("/api/v1/orders", order, Error.class);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+            assertThat(response.getBody().getCode()).isEqualTo(500);
+            assertThat(http.getForObject("/api/v1/orders/active", Order[].class)).isEmpty();
         }
     }
 }

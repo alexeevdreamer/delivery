@@ -19,6 +19,7 @@ public final class HttpUseCaseException extends RuntimeException {
 
     public static HttpUseCaseException from(Error error) {
         HttpStatus status = switch (error.getCode()) {
+        case "geo.request.failed", "geo.invalid.response" -> HttpStatus.INTERNAL_SERVER_ERROR;
         case "order.already.exists", "courier.move.too.far", "assignment.courier.too.far", "assignment.already.completed", "order.cannot.complete" -> HttpStatus.CONFLICT;
         default -> HttpStatus.BAD_REQUEST;
         };

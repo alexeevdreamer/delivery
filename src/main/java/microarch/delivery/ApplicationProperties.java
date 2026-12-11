@@ -28,6 +28,7 @@ public class ApplicationProperties {
         public static class GeoService {
             private String host;
             private int port;
+            private long timeoutMillis = 2000;
 
             public String getHost() {
                 return host;
@@ -43,6 +44,14 @@ public class ApplicationProperties {
 
             public void setPort(int port) {
                 this.port = port;
+            }
+
+            public long getTimeoutMillis() {
+                return timeoutMillis;
+            }
+
+            public void setTimeoutMillis(long timeoutMillis) {
+                this.timeoutMillis = timeoutMillis;
             }
         }
     }
