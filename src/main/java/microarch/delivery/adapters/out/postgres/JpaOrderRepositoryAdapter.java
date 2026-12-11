@@ -55,4 +55,10 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
     public List<Order> findAllAssigned() {
         return records.findAllByStatus(OrderStatus.ASSIGNED).stream().map(OrderRecord::toDomain).toList();
     }
+
+    @Override
+    public List<Order> findAllNotCompleted() {
+        return records.findAllByStatusIn(List.of(OrderStatus.CREATED, OrderStatus.ASSIGNED)).stream()
+                .map(OrderRecord::toDomain).toList();
+    }
 }
