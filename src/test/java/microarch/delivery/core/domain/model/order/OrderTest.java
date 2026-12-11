@@ -6,7 +6,11 @@ import java.util.UUID;
 import libs.errs.Error;
 import libs.errs.Result;
 import microarch.delivery.core.domain.model.Location;
+import microarch.delivery.core.domain.event.OrderAssignedDomainEvent;
+import microarch.delivery.core.domain.event.OrderCompletedDomainEvent;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class OrderTest {
 
@@ -58,6 +62,36 @@ class OrderTest {
         assertThat(first).isEqualTo(sameId);
         assertThat(first.assign().isSuccess()).isTrue();
         assertThat(first).isEqualTo(sameId);
+    }
+
+    @Test
+    void raisesExactlyOneEventForEachSuccessfulStatusTransition() {
+        Order order = order();
+        assertThat(order.getDomainEvents()).isEmpty();
+        order.complete();
+        assertThat(order.getDomainEvents()).isEmpty();
+
+        order.assign().getOrElseThrow();
+        order.assign();
+        assertThat(order.getDomainEvents()).hasSize(1);
+        var assigned = (OrderAssignedDomainEvent) order.getDomainEvents().getFirst();
+        assertThat(assigned.getOrderId()).isEqualTo(ID);
+
+        order.complete().getOrElseThrow();
+        order.complete();
+        assertThat(order.getDomainEvents()).hasSize(2);
+        var completed = (OrderCompletedDomainEvent) order.getDomainEvents().getLast();
+        assertThat(completed.getOrderId()).isEqualTo(ID);
+        assertThat(completed.getEventId()).isNotEqualTo(assigned.getEventId());
+    }
+
+    @ParameterizedTest
+    @EnumSource(OrderStatus.class)
+    void restoringPersistedStatusDoesNotCreateNewEvents(OrderStatus status) {
+        Order restored = Order.restore(ID, location(2, 3), volume(4), status).getValue();
+
+        assertThat(restored.getStatus()).isEqualTo(status);
+        assertThat(restored.getDomainEvents()).isEmpty();
     }
 
     private static Order order() {

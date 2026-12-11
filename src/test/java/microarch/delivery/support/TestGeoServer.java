@@ -2,6 +2,7 @@ package microarch.delivery.support;
 
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import clients.geo.GeoGrpc;
 import clients.geo.GeoProto;
 import io.grpc.Server;
@@ -13,12 +14,19 @@ import io.grpc.stub.StreamObserver;
 public final class TestGeoServer implements AutoCloseable {
 
     private final Server server;
+    private final AtomicInteger failuresRemaining = new AtomicInteger();
+    private final AtomicInteger requestCount = new AtomicInteger();
 
     public TestGeoServer() throws IOException {
         server = ServerBuilder.forPort(0).addService(new GeoGrpc.GeoImplBase() {
             @Override
             public void getGeolocation(GeoProto.GetGeolocationRequest request,
                     StreamObserver<GeoProto.GetGeolocationReply> response) {
+                requestCount.incrementAndGet();
+                if (failuresRemaining.getAndUpdate(remaining -> Math.max(0, remaining - 1)) > 0) {
+                    response.onError(Status.UNAVAILABLE.asRuntimeException());
+                    return;
+                }
                 switch (request.getStreet()) {
                 case "Тестировочная" -> reply(response, 1, 1);
                 case "Серверная" -> reply(response, 6, 6);
@@ -38,6 +46,14 @@ public final class TestGeoServer implements AutoCloseable {
 
     public int getPort() {
         return server.getPort();
+    }
+
+    public void failNextRequests(int count) {
+        failuresRemaining.set(count);
+    }
+
+    public int getRequestCount() {
+        return requestCount.get();
     }
 
     private static void reply(StreamObserver<GeoProto.GetGeolocationReply> response, int x, int y) {
