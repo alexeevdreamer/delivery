@@ -57,23 +57,32 @@ public class ApplicationProperties {
     }
 
     public static class Kafka {
-        private String stocksEventsTopic;
-        private String basketsEventsTopic;
+        private String orderEventsTopic;
+        private String basketEventsTopic;
+        private long publishTimeoutMillis = 10000;
 
-        public String getStocksEventsTopic() {
-            return stocksEventsTopic;
+        public long getPublishTimeoutMillis() {
+            return publishTimeoutMillis;
         }
 
-        public void setStocksEventsTopic(String stocksEventsTopic) {
-            this.stocksEventsTopic = stocksEventsTopic;
+        public void setPublishTimeoutMillis(long publishTimeoutMillis) {
+            this.publishTimeoutMillis = publishTimeoutMillis;
         }
 
-        public String getBasketsEventsTopic() {
-            return basketsEventsTopic;
+        public String getOrderEventsTopic() {
+            return orderEventsTopic;
         }
 
-        public void setBasketsEventsTopic(String basketsEventsTopic) {
-            this.basketsEventsTopic = basketsEventsTopic;
+        public void setOrderEventsTopic(String orderEventsTopic) {
+            this.orderEventsTopic = orderEventsTopic;
+        }
+
+        public String getBasketEventsTopic() {
+            return basketEventsTopic;
+        }
+
+        public void setBasketEventsTopic(String basketEventsTopic) {
+            this.basketEventsTopic = basketEventsTopic;
         }
     }
 }

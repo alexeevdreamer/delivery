@@ -18,6 +18,7 @@ import microarch.delivery.core.application.handler.GetAllCouriersHandler;
 import microarch.delivery.core.application.handler.GetNotCompletedOrdersHandler;
 import microarch.delivery.core.application.handler.MoveCourierHandler;
 import microarch.delivery.core.application.port.GeoService;
+import microarch.delivery.core.application.port.OrderEventsPublisher;
 import microarch.delivery.core.application.query.CourierDto;
 import microarch.delivery.core.application.query.LocationDto;
 import microarch.delivery.core.application.query.OrderDto;
@@ -35,8 +36,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
-        "delivery.assignment-job.enabled=false",
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = { "delivery.outbox.enabled=false",
+        "spring.kafka.listener.auto-startup=false", "delivery.assignment-job.enabled=false",
         "spring.datasource.url=jdbc:h2:mem:delivery-use-cases;DB_CLOSE_DELAY=-1",
         "spring.datasource.driver-class-name=org.h2.Driver", "spring.datasource.username=sa",
         "spring.datasource.password=", "spring.jpa.hibernate.ddl-auto=create-drop",
@@ -45,6 +46,9 @@ class UseCaseIntegrationTest {
 
     @MockitoBean
     private GeoService geoService;
+
+    @MockitoBean
+    private OrderEventsPublisher orderEventsPublisher;
 
     @Autowired
     private CreateOrderHandler createOrder;
@@ -73,6 +77,7 @@ class UseCaseIntegrationTest {
         jdbc.update("DELETE FROM assignments");
         jdbc.update("DELETE FROM couriers");
         jdbc.update("DELETE FROM orders");
+        jdbc.update("DELETE FROM outbox");
     }
 
     @Test
