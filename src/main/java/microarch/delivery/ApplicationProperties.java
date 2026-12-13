@@ -57,23 +57,23 @@ public class ApplicationProperties {
     }
 
     public static class Kafka {
-        private String stocksEventsTopic;
-        private String basketsEventsTopic;
+        private String orderEventsTopic;
+        private String basketEventsTopic;
 
-        public String getStocksEventsTopic() {
-            return stocksEventsTopic;
+        public String getOrderEventsTopic() {
+            return orderEventsTopic;
         }
 
-        public void setStocksEventsTopic(String stocksEventsTopic) {
-            this.stocksEventsTopic = stocksEventsTopic;
+        public void setOrderEventsTopic(String orderEventsTopic) {
+            this.orderEventsTopic = orderEventsTopic;
         }
 
-        public String getBasketsEventsTopic() {
-            return basketsEventsTopic;
+        public String getBasketEventsTopic() {
+            return basketEventsTopic;
         }
 
-        public void setBasketsEventsTopic(String basketsEventsTopic) {
-            this.basketsEventsTopic = basketsEventsTopic;
+        public void setBasketEventsTopic(String basketEventsTopic) {
+            this.basketEventsTopic = basketEventsTopic;
         }
     }
 }

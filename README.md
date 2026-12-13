@@ -70,6 +70,36 @@ API отвечает `500`, а заказ не сохраняется.
 mvn clean compile
 ```
 
+## Kafka: создание заказа из подтверждённой корзины
+
+`BasketEventsConsumer` читает `basket.events` по [Protobuf-контракту Basket](https://gitlab.com/microarch-ru/ddd-in-practice/system-design/-/raw/main/services/basket/contracts/basket_events.proto?ref_type=heads).
+Тело сообщения — бинарный Protobuf (`BasketConfirmedIntegrationEvent`), как в
+[отправителе fake-basket](https://gitlab.com/microarch-ru/ddd-in-practice/microservices/generic/fake-basket/-/blob/main/FakeBasketApp.Api/Adapters/Http/BasketController.cs).
+Consumer преобразует `basket_id`, адрес и объём в `CreateOrderCommand`, затем вызывает `CreateOrderHandler`.
+ID корзины становится ID заказа; Geo определяет координаты по адресу.
+
+Подключение задаётся через `KAFKA_HOST` (по умолчанию `localhost:9092`),
+`KAFKA_BASKET_EVENTS_TOPIC` (`basket.events`) и `KAFKA_CONSUMER_GROUP` (`delivery-group`).
+Для запуска без Kafka можно установить `KAFKA_CONSUMER_ENABLED=false`.
+Имя топика в `ApplicationProperties` соответствует настройке `app.kafka.basket-events-topic`.
+
+Автоматический commit выключен; offset фиксируется после успешной обработки записи.
+Повторный `basket_id` подтверждается без создания дубликата.
+При сбое Geo или БД запись повторяется с паузой в секунду до успеха; последующие записи этой партиции ждут.
+Повреждённый Protobuf и неверные данные команды записываются в журнал и пропускаются.
+События с другим заголовком `event_type` пропускаются. Отдельная очередь отклонённых сообщений не используется.
+
+После запуска PostgreSQL, Kafka, Geo и fake-basket из инфраструктуры курса оформите корзину:
+
+```sh
+curl --location --request POST http://localhost:8089/api/v1/baskets/checkout --data ''
+curl http://localhost:8082/api/v1/orders/active
+```
+
+Сообщение можно посмотреть в Kowl: `http://localhost:8087/topics`.
+`mvn clean test` поднимает встроенный Kafka-брокер, тестовый gRPC Geo и H2;
+проверяет создание заказа, повторную доставку, повтор после сбоя Geo и обработку некорректных событий без Docker.
+
 ## Лицензия
 
 Код распространяется под лицензией [MIT](./LICENSE).  

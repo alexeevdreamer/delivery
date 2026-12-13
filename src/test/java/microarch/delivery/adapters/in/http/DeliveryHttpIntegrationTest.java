@@ -28,7 +28,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "delivery.assignment-job.enabled=false", "spring.datasource.url=jdbc:h2:mem:delivery-http;DB_CLOSE_DELAY=-1",
+        "spring.kafka.listener.auto-startup=false", "delivery.assignment-job.enabled=false",
+        "spring.datasource.url=jdbc:h2:mem:delivery-http;DB_CLOSE_DELAY=-1",
         "spring.datasource.driver-class-name=org.h2.Driver", "spring.datasource.username=sa",
         "spring.datasource.password=", "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect" })
