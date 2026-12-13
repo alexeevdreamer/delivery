@@ -100,6 +100,43 @@ curl http://localhost:8082/api/v1/orders/active
 `mvn clean test` поднимает встроенный Kafka-брокер, тестовый gRPC Geo и H2;
 проверяет создание заказа, повторную доставку, повтор после сбоя Geo и обработку некорректных событий без Docker.
 
+## Kafka: события назначения и завершения заказа
+
+Успешные `Order.assign()` и `Order.complete()` добавляют доменные события в агрегат.
+Application use case сохраняет Order и Courier и передаёт события в `DomainEventPublisher`.
+`OrderDomainEventHandler` выполняется после commit транзакции и вызывает порт `OrderEventsPublisher`.
+Порт реализован `OrderEventsKafkaProducer`; доменная модель и обработчики не зависят от Kafka.
+При восстановлении Order из БД исторические переходы не создают уведомлений.
+
+В `KAFKA_ORDER_EVENTS_TOPIC` (по умолчанию `order.events`) публикуются
+`OrderAssignedIntegrationEvent` и `OrderCompletedIntegrationEvent` по
+[контракту задания](https://gitlab.com/microarch-ru/ddd-in-practice/system-design/-/raw/main/services/delivery/contracts/order_events.proto?ref_type=heads).
+Ключ Kafka — ID заказа, тело — бинарный Protobuf с `order_id`.
+Заголовки `event_type`, `event_id`, `occurred_at` различают тип события и содержат его метаданные;
+`json` содержит читаемую копию для Kowl. Producer ждёт подтверждение брокера, включает `acks=all`
+и идемпотентные повторы. Ожидание результата ограничено `KAFKA_PUBLISH_TIMEOUT_MILLIS` (10000 мс).
+
+При откате транзакции сообщения не публикуются. Outbox пока не реализован:
+остановка процесса или окончательная ошибка Kafka после commit может привести к потере уведомления,
+при этом сохранённый статус заказа не откатывается. Идемпотентность Kafka не закрывает этот промежуток.
+
+Для ручной проверки создайте заказ и курьера, дождитесь назначения, переместите курьера
+к заказу шагами по одной клетке и завершите его через HTTP:
+
+```text
+POST /api/v1/couriers/{courierId}/orders/{orderId}/complete
+```
+
+В Kowl (`http://localhost:8087/topics`) откройте `order.events`: должны появиться события
+назначения и завершения с одним order_id и разными event_type.
+[Открытый consumer Notification](https://gitlab.com/microarch-ru/ddd-in-practice/microservices/generic/notification/-/blob/main/NotificationApp.Api/Adapters/Kafka/OrderStatusChanged/Consumer.cs) на момент проверки использует
+`order.status.changed` с JSON; реализация Delivery следует контракту текущего задания `order.events`.
+Совместимость с развёрнутым Notification следует проверить на актуальной инфраструктуре курса.
+
+`mvn clean test` проверяет отправку обоих Protobuf-событий на встроенном Kafka-брокере,
+отсутствие сообщений до commit и после rollback, отсутствие новых событий при восстановлении Order
+и очистку событий агрегата после передачи publisher-у.
+
 ## Лицензия
 
 Код распространяется под лицензией [MIT](./LICENSE).  

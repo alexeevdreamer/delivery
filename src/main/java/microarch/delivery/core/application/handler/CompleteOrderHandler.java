@@ -1,5 +1,7 @@
 package microarch.delivery.core.application.handler;
 
+import java.util.List;
+import libs.ddd.DomainEventPublisher;
 import libs.errs.Error;
 import libs.errs.GeneralErrors;
 import libs.errs.Guard;
@@ -17,10 +19,12 @@ public class CompleteOrderHandler {
 
     private final CourierRepository couriers;
     private final OrderRepository orders;
+    private final DomainEventPublisher events;
 
-    public CompleteOrderHandler(CourierRepository couriers, OrderRepository orders) {
+    public CompleteOrderHandler(CourierRepository couriers, OrderRepository orders, DomainEventPublisher events) {
         this.couriers = couriers;
         this.orders = orders;
+        this.events = events;
     }
 
     @Transactional
@@ -51,6 +55,7 @@ public class CompleteOrderHandler {
         }
         orders.update(order);
         couriers.update(courier);
+        events.publish(List.of(order));
         return UnitResult.success();
     }
 }
