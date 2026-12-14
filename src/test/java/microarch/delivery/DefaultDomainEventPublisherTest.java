@@ -10,8 +10,8 @@ import java.util.UUID;
 import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.domain.model.order.Order;
 import microarch.delivery.core.domain.model.order.Volume;
+import microarch.delivery.core.application.port.OutboxStore;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationEventPublisher;
 
 class DefaultDomainEventPublisherTest {
 
@@ -22,15 +22,15 @@ class DefaultDomainEventPublisherTest {
         order.assign().getOrElseThrow();
         order.complete().getOrElseThrow();
         var events = order.getDomainEvents();
-        ApplicationEventPublisher applicationEvents = mock(ApplicationEventPublisher.class);
-        DefaultDomainEventPublisher publisher = new DefaultDomainEventPublisher(applicationEvents);
+        OutboxStore outbox = mock(OutboxStore.class);
+        DefaultDomainEventPublisher publisher = new DefaultDomainEventPublisher(outbox);
 
         publisher.publish(List.of(order));
         publisher.publish(List.of(order));
 
-        verify(applicationEvents).publishEvent(events.getFirst());
-        verify(applicationEvents).publishEvent(events.getLast());
-        verifyNoMoreInteractions(applicationEvents);
+        verify(outbox).append(events.getFirst());
+        verify(outbox).append(events.getLast());
+        verifyNoMoreInteractions(outbox);
         assertThat(order.getDomainEvents()).isEmpty();
     }
 }

@@ -4,8 +4,7 @@ import microarch.delivery.core.application.port.OrderEventsPublisher;
 import microarch.delivery.core.domain.event.OrderAssignedDomainEvent;
 import microarch.delivery.core.domain.event.OrderCompletedDomainEvent;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.context.event.EventListener;
 
 @Component
 public class OrderDomainEventHandler {
@@ -16,12 +15,12 @@ public class OrderDomainEventHandler {
         this.publisher = publisher;
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @EventListener
     public void onAssigned(OrderAssignedDomainEvent event) {
         publisher.publishAssigned(event.getOrderId(), event.getEventId(), event.getOccurredOnUtc());
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @EventListener
     public void onCompleted(OrderCompletedDomainEvent event) {
         publisher.publishCompleted(event.getOrderId(), event.getEventId(), event.getOccurredOnUtc());
     }
